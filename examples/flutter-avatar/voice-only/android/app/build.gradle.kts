@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "com.kaltura.flutter_avatar"
-    compileSdk = flutter.compileSdkVersion
+    // permission_handler_android needs API 37 or later to compile against (Flutter's default is lower).
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'avatar/thread.dart';
 import 'avatar/voice_assistant.dart';
 import 'components/more_menu.dart';
 import 'components/voice_coach_promo.dart';
@@ -12,7 +13,6 @@ import 'screens/progress_screen.dart';
 import 'screens/workouts_screen.dart';
 import 'state/app_store.dart';
 import 'theme.dart';
-import 'utils/storage.dart';
 
 // Let the member see the home screen for a moment before the promo appears.
 const _promoDelay = Duration(milliseconds: 1500);
@@ -58,8 +58,8 @@ class _AppShellState extends State<AppShell> {
   void _showAssistant() => setState(() => _assistantVisible = true);
 
   // Forget the conversation and remount the assistant, so it connects on a new thread.
-  Future<void> _startNewSession() async {
-    await ThreadStorage.clear();
+  void _startNewSession() {
+    clearThreadId();
 
     setState(() {
       _assistantSessionKey++;

@@ -15,8 +15,6 @@ dependencies:
   webview_flutter: 4.14.1
   webview_flutter_android: 4.14.1
   webview_flutter_wkwebview: 3.27.2
-  # Keeps the conversation thread ID between launches.
-  shared_preferences: 2.5.6
   # Asks for the microphone on Android before the WebView may use it.
   permission_handler: 13.1.1
 

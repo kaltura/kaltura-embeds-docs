@@ -2,12 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_shell.dart';
 import 'theme.dart';
-import 'utils/storage.dart';
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await ThreadStorage.init();
-
+void main() {
   runApp(const App());
 }
 

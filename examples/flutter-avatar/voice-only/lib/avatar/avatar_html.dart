@@ -7,18 +7,15 @@ const bridgeName = 'FlutterBridge';
 String toScript(Object? value) => jsonEncode(value).replaceAll('<', '\\u003c');
 
 // The page only plays the agent's voice: the WebView is tiny and hidden behind the native assistant bar,
-// and all the UI (status, speaking indicator, pause and mute) is drawn in Flutter.
+// and all the UI (status, speaking indicator and pause) is drawn in Flutter.
+// The app owns the session: it unmounts the page in the background and mounts a new one with the saved thread and pause.
 String renderHtml({
   required int partnerId,
   required String widgetId,
   required Map<String, Object> dynamicVariables,
   required String? thread,
-  required bool muted,
+  required bool paused,
 }) {
-  final context = thread == null
-      ? 'undefined'
-      : "{ type: 'thread', threadId: ${toScript(thread)} }";
-
   return '''
 <!DOCTYPE html>
 <html>
@@ -35,15 +32,15 @@ String renderHtml({
     <script type="module">
       let avatar = null;
       let instance = null;
-      // User selection: what the user chose in the app. Kept across sessions, so a new session gets it too.
-      let isUserPaused = false;
-      let isUserMuted = ${toScript(muted)};
+      // User selection: what the user chose in the app, passed in by the app when it mounts the page.
+      let isUserPaused = ${toScript(paused)};
 
-      // Avatar state: what the SDK reports. The SDK resets it when a session ends, and mutes the mic while paused.
+      // Avatar state: what the SDK reports.
       let isAvatarConnected = false;
       let isAvatarPaused = false;
 
       let dynamicVariables = ${toScript(dynamicVariables)};
+      const threadId = ${toScript(thread)};
       let nextToolCallId = 0;
 
       const pendingToolCalls = new Map();
@@ -65,47 +62,20 @@ String renderHtml({
         }
       }
 
-      function handleMutedChange(isMuted) {
-        console.log('WebView | onMutedChange', isMuted);
-
-        isUserMuted = isMuted;
-
-        if (isMuted) {
-          avatar?.mute();
-        } else {
-          avatar?.unmute();
-        }
-      }
-
-      // A new session starts running and unmuted. Mute before pause, so the pause keeps it.
-      function restoreUserSelection() {
-        if (isUserMuted) {
-          avatar?.mute();
-        }
-
-        if (isUserPaused) {
-          avatar?.pause();
-        }
-      }
-
       // SDK -> page: the avatar state.
       function handleAvatarConnectionChange(status) {
         isAvatarConnected = status === 'connected';
         postMessage({ type: 'status', status });
 
-        if (isAvatarConnected) {
-          restoreUserSelection();
+        // A new session starts running: apply the user's pause.
+        if (isAvatarConnected && isUserPaused) {
+          avatar?.pause();
         }
       }
 
       function handleAvatarPausedChange(isPaused) {
         isAvatarPaused = isPaused;
         postMessage({ type: 'paused', paused: isPaused });
-
-        // On resume, the SDK restores the mute it had before the pause, so re-apply the user's.
-        if (isAvatarConnected && !isPaused && isUserMuted) {
-          avatar?.mute();
-        }
       }
 
       function callTool(name, args = {}) {
@@ -152,7 +122,7 @@ String renderHtml({
 
       // native -> agent: send text as if typed; the agent answers by voice. Used for "[app event] ..." messages.
       function handleAgentText(text) {
-        if (!instance || !isAvatarConnected || document.hidden) {
+        if (!instance || !isAvatarConnected) {
           console.log('WebView | askViaText skipped, no live session');
 
           return;
@@ -189,46 +159,15 @@ String renderHtml({
       }
 
       function mountAvatar(avatar) {
-        const context = $context;
-
         return avatar.headless({
           elementId: 'avatar-root',
           autoConnect: true,
           connect: {
             dynamicVariables,
-            context,
-            onThreadIdChange: (id) => postMessage({ type: 'thread', id: id }),
+            context: threadId ? { type: 'thread', threadId } : undefined,
+            onThreadIdChange: (id) => postMessage({ type: 'thread', id }),
           },
         });
-      }
-
-      function resumeSession() {
-        if (!avatar) {
-          return;
-        }
-        console.log('WebView | resuming session');
-
-        instance = mountAvatar(avatar);
-      }
-
-      function endSession() {
-        if (!instance) {
-          return;
-        }
-        console.log('WebView | ending session');
-
-        // Before remove(): nothing is synced to a session that is going away.
-        isAvatarConnected = false;
-        instance.remove();
-        instance = null;
-      }
-
-      function handleVisibilityChange() {
-        if (document.hidden) {
-          endSession();
-        } else {
-          resumeSession();
-        }
       }
 
       function handleError(error) {
@@ -240,7 +179,7 @@ String renderHtml({
       }
 
       async function initAvatar() {
-        console.log('WebView | creating session, screen:', ${toScript(dynamicVariables['currentScreen'])}, 'thread:', ${toScript(thread)});
+        console.log('WebView | creating session, screen:', ${toScript(dynamicVariables['currentScreen'])}, 'thread:', threadId, 'paused:', isUserPaused);
 
         try {
           const avatar = await fetchAvatar();
@@ -267,7 +206,6 @@ String renderHtml({
       }
 
       function attachEvents() {
-        document.addEventListener('visibilitychange', handleVisibilityChange);
         window.addEventListener('error', handleError);
         window.addEventListener('unhandledrejection', handleUnhandledRejection);
       }
@@ -276,7 +214,6 @@ String renderHtml({
         window.onScreenChanged = handleScreenChanged;
         window.onToolResult = handleToolResult;
         window.onAgentText = handleAgentText;
-        window.onMutedChange = handleMutedChange;
         window.onPausedChange = handlePausedChange;
       }
 

@@ -109,19 +109,22 @@ class _SessionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final status = session.status;
     final muted = session.muted;
+    final controller = session.controller;
 
     return Stack(
       children: [
-        Positioned(
-          top: (_cardHeight - _webViewSize) / 2,
-          left: _cardPadding,
-          width: _webViewSize,
-          height: _webViewSize,
-          child: WebViewWidget(
-            key: ObjectKey(session.controller),
-            controller: session.controller,
+        // Only while a page is mounted: there is none in the background.
+        if (controller != null)
+          Positioned(
+            top: (_cardHeight - _webViewSize) / 2,
+            left: _cardPadding,
+            width: _webViewSize,
+            height: _webViewSize,
+            child: WebViewWidget(
+              key: ObjectKey(controller),
+              controller: controller,
+            ),
           ),
-        ),
         _Card(
           subtitle: _subtitle(
             status,
@@ -140,7 +143,8 @@ class _SessionCard extends StatelessWidget {
             iconSize: _iconSize,
             color: textPrimary,
             visualDensity: VisualDensity.compact,
-            onPressed: session.toggleMuted,
+            // No action yet. It still takes the tap, so tapping it does not pause the bar.
+            onPressed: () {},
           ),
         ),
       ],
