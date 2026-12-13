@@ -20,6 +20,7 @@ import { BRAND } from '../../theme';
 import { DockSide, Draggable } from '../draggable';
 import { DockHandle, HANDLE_HEIGHT } from './dock-handle';
 import { useAvatar } from './use-avatar';
+import { onShouldStartLoadWithRequest } from './webview-security';
 
 const AVATAR_WIDTH = 180;
 const AVATAR_HEIGHT = 180;
@@ -175,8 +176,9 @@ export function Avatar({
                   style={styles.webView}
                   ref={webViewRef}
                   originWhitelist={['*']}
+                  onShouldStartLoadWithRequest={onShouldStartLoadWithRequest}
                   javaScriptEnabled={true}
-                  mediaCapturePermissionGrantType="grant"
+                  mediaCapturePermissionGrantType="grantIfSameHostElseDeny"
                   source={source}
                   allowsInlineMediaPlayback={true}
                   mediaPlaybackRequiresUserAction={false}

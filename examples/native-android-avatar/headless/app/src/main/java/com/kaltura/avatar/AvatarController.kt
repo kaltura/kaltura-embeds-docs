@@ -1,6 +1,7 @@
 package com.kaltura.avatar
 
 import android.content.Context
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -14,7 +15,15 @@ import org.json.JSONObject
 private const val TAG = "Avatar"
 private const val PREFS = "avatar"
 private const val THREAD_ID = "threadId"
+// The page is loaded from an HTML string with this base URL. It is the only page the WebView may show:
+// the bridge and the microphone belong to it alone.
 private const val BASE_URL = "https://example.com"
+
+/** True for the avatar page's own origin: the only one that may navigate the WebView or use the microphone. */
+fun isAvatarPage(uri: Uri): Boolean {
+    val page = Uri.parse(BASE_URL)
+    return uri.scheme == page.scheme && uri.host == page.host
+}
 
 val avatarConfigured get() = BuildConfig.PARTNER_ID.toLongOrNull() != null && BuildConfig.WIDGET_ID.isNotBlank()
 
@@ -41,7 +50,7 @@ class AvatarController(context: Context, private val onEnd: () -> Unit) {
         val thread = prefs.getString(THREAD_ID, null)
         val html = view.context.assets.open("avatar.html").bufferedReader().use { it.readText() }
             .replace("{{DYNAMIC_VARIABLES}}", dynamicVariables().toString())
-            .replace("{{PARTNER_ID}}", BuildConfig.PARTNER_ID)
+            .replace("{{PARTNER_ID}}", (BuildConfig.PARTNER_ID.toLongOrNull() ?: 0L).toString())
             .replace("{{WIDGET_ID}}", JSONObject.quote(BuildConfig.WIDGET_ID))
             .replace(
                 "{{CONTEXT}}",

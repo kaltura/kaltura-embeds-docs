@@ -37,6 +37,8 @@ export function renderHtml({
       <body>
         <div id="avatar-root"></div>
         <script type='module'>
+          // The page logs the member's context, so it logs only in debug builds.
+          const log = ${__DEV__ ? 'console.log.bind(console)' : '() => {}'};
           let avatar = null;
           let instance = null;
           // User selection: what the user chose in the app, passed in by the app when it mounts the page.
@@ -58,7 +60,7 @@ export function renderHtml({
 
           // native -> page: the user's selection.
           function handlePausedChange(isPaused) {
-            console.log('WebView | onPausedChange', isPaused);
+            log('WebView | onPausedChange', isPaused);
 
             isUserPaused = isPaused;
 
@@ -89,7 +91,7 @@ export function renderHtml({
             return new Promise((resolve, reject) => {
               const id = ++nextToolCallId;
 
-              console.log('WebView | tool call', JSON.stringify({ id, name, args }));
+              log('WebView | tool call', JSON.stringify({ id, name, args }));
 
               pendingToolCalls.set(id, { resolve, reject });
               postMessage({ type: 'tool', tool: { id, name, args } });
@@ -108,11 +110,11 @@ export function renderHtml({
             if (error) {
               pending.reject(new Error(error));
 
-              console.log('WebView | tool call error', error);
+              log('WebView | tool call error', error);
             } else {
               pending.resolve(data);
 
-              console.log('WebView | tool call result', data);
+              log('WebView | tool call result', data);
             }
           }
 
@@ -122,7 +124,7 @@ export function renderHtml({
             if (!instance) {
               return;
             }
-            console.log('WebView | onScreenChanged', JSON.stringify(next));
+            log('WebView | onScreenChanged', JSON.stringify(next));
 
             avatar.updateDynamicVariables(next);
           }
@@ -130,11 +132,11 @@ export function renderHtml({
           // native -> agent: send text as if typed; the agent answers by voice. Used for "[app event] ..." messages.
           function handleAgentText(text) {
             if (!instance || !isAvatarConnected) {
-              console.log('WebView | askViaText skipped, no live session');
+              log('WebView | askViaText skipped, no live session');
 
               return;
             }
-            console.log('WebView | askViaText', text);
+            log('WebView | askViaText', text);
 
             avatar.askViaText(text);
           }
@@ -186,7 +188,7 @@ export function renderHtml({
           }
 
           async function initAvatar() {
-            console.log('WebView | creating session, screen:', ${toScript(
+            log('WebView | creating session, screen:', ${toScript(
               dynamicVariables.currentScreen,
             )}, 'thread:', threadId, 'paused:', isUserPaused)
 

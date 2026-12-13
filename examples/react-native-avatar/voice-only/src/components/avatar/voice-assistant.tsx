@@ -8,6 +8,7 @@ import SpeakerIcon from '../../../assets/speaker.svg';
 import SpeakerOffIcon from '../../../assets/speaker-off.svg';
 import { SpeakingIndicator } from './speaking-indicator';
 import { SessionStatus, useAvatar } from './use-avatar';
+import { onShouldStartLoadWithRequest } from './webview-security';
 
 const BAR_PADDING = 6;
 const FADE_HEIGHT = 24;
@@ -74,8 +75,9 @@ export function VoiceAssistant({ navigationRef }: Props) {
           style={styles.webView}
           ref={webViewRef}
           originWhitelist={['*']}
+          onShouldStartLoadWithRequest={onShouldStartLoadWithRequest}
           javaScriptEnabled={true}
-          mediaCapturePermissionGrantType="grant"
+          mediaCapturePermissionGrantType="grantIfSameHostElseDeny"
           source={source}
           allowsInlineMediaPlayback={true}
           mediaPlaybackRequiresUserAction={false}

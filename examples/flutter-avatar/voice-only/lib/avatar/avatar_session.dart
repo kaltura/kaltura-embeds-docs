@@ -18,6 +18,18 @@ import 'tool_runner.dart';
 
 enum SessionStatus { connecting, connected, paused, disconnected }
 
+// The page is loaded from an HTML string with this base URL. An https base URL makes the page a secure context, so it
+// may use the microphone. It is the only page the WebView may show: the bridge and the microphone belong to it alone.
+const pageBaseUrl = 'https://example.com';
+
+bool _isAvatarPage(String url) {
+  final page = Uri.parse(pageBaseUrl);
+  final uri = Uri.tryParse(url);
+
+  return url == 'about:blank' ||
+      (uri != null && uri.scheme == page.scheme && uri.host == page.host);
+}
+
 // Runs the avatar session in a WebView and mirrors its state for the assistant bar.
 // The session connects as soon as a page is mounted (the page mounts the SDK with autoConnect).
 // The app owns the session: it unmounts the page in the background and mounts a new one, with the saved thread
@@ -167,6 +179,16 @@ class AvatarSession extends ChangeNotifier {
     controller
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(const Color(0x00000000))
+      // Keeps the WebView on the avatar page: any other top-level navigation (a link, a redirect) is blocked, so
+      // another site never gets the bridge or the microphone. Frames inside the page (the SDK's own) load as usual.
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onNavigationRequest: (request) =>
+              !request.isMainFrame || _isAvatarPage(request.url)
+              ? NavigationDecision.navigate
+              : NavigationDecision.prevent,
+        ),
+      )
       ..addJavaScriptChannel(
         bridgeName,
         onMessageReceived: (message) {
@@ -176,7 +198,6 @@ class AvatarSession extends ChangeNotifier {
           }
         },
       )
-      // An https base URL makes the page a secure context, so it may use the microphone.
       ..loadHtmlString(
         renderHtml(
           partnerId: int.parse(partnerId),
@@ -186,7 +207,7 @@ class AvatarSession extends ChangeNotifier {
           thread: getThreadId(),
           paused: paused,
         ),
-        baseUrl: 'https://example.com',
+        baseUrl: pageBaseUrl,
       );
 
     return controller;

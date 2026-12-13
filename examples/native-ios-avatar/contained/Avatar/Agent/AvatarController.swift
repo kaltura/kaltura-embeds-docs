@@ -1,8 +1,16 @@
 import Foundation
+import UIKit
 import WebKit
 
 private let threadKey = "threadId"
+// The page is loaded from an HTML string with this base URL. It is the only page the WebView may show:
+// the bridge and the microphone belong to it alone.
 private let baseURL = URL(string: "https://example.com")
+
+/// True for the avatar page itself, in the main frame: the only sender the bridge and the microphone trust.
+private func isAvatarPage(_ frame: WKFrameInfo) -> Bool {
+    frame.isMainFrame && frame.securityOrigin.protocol == baseURL?.scheme && frame.securityOrigin.host == baseURL?.host
+}
 
 /// PARTNER_ID and WIDGET_ID, read from Info.plist where Xcode expands them from Config.xcconfig and your `.env`.
 enum AvatarConfig {
@@ -122,7 +130,7 @@ final class AvatarController: NSObject, WKScriptMessageHandler, WKUIDelegate, WK
         let context = thread.map { "{ type: 'thread', threadId: \(jsonString($0)) }" } ?? "undefined"
         let html = template
             .replacingOccurrences(of: "{{DYNAMIC_VARIABLES}}", with: jsonString(dynamicVariables()))
-            .replacingOccurrences(of: "{{PARTNER_ID}}", with: AvatarConfig.partnerId)
+            .replacingOccurrences(of: "{{PARTNER_ID}}", with: Int64(AvatarConfig.partnerId).map(String.init) ?? "0")
             .replacingOccurrences(of: "{{WIDGET_ID}}", with: jsonString(AvatarConfig.widgetId))
             .replacingOccurrences(of: "{{CONTEXT}}", with: context)
 
@@ -151,7 +159,9 @@ final class AvatarController: NSObject, WKScriptMessageHandler, WKUIDelegate, WK
         }
         #endif
 
+        // Only the avatar page may use the bridge, never a frame inside it or a page it navigated to.
         guard message.name == Self.bridgeName,
+              isAvatarPage(message.frameInfo),
               let body = message.body as? String,
               let data = body.data(using: .utf8),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -198,6 +208,32 @@ final class AvatarController: NSObject, WKScriptMessageHandler, WKUIDelegate, WK
 
     // MARK: WKNavigationDelegate
 
+    /// Keeps the WebView on the avatar page. Any other top-level navigation (a link in the agent's output, a redirect,
+    /// a new window) opens in the system browser instead. Frames inside the page (the SDK's own) load as usual.
+    func webView(
+        _ webView: WKWebView,
+        decidePolicyFor navigationAction: WKNavigationAction,
+        decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+    ) {
+        let url = navigationAction.request.url
+
+        if let target = navigationAction.targetFrame, !target.isMainFrame {
+            decisionHandler(.allow)
+            return
+        }
+
+        if navigationAction.targetFrame != nil,
+           url?.absoluteString == "about:blank" || (url?.scheme == baseURL?.scheme && url?.host == baseURL?.host) {
+            decisionHandler(.allow)
+            return
+        }
+
+        if let url, url.scheme == "https" || url.scheme == "http" {
+            UIApplication.shared.open(url)
+        }
+        decisionHandler(.cancel)
+    }
+
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
         print("Avatar | Page failed to load: \(error.localizedDescription)")
     }
@@ -213,6 +249,7 @@ final class AvatarController: NSObject, WKScriptMessageHandler, WKUIDelegate, WK
     // MARK: WKUIDelegate
 
     /// The page asks for the microphone. iOS still shows its own permission prompt the first time.
+    /// Granted only to the avatar page itself, never to a frame inside it.
     func webView(
         _ webView: WKWebView,
         requestMediaCapturePermissionFor origin: WKSecurityOrigin,
@@ -220,6 +257,6 @@ final class AvatarController: NSObject, WKScriptMessageHandler, WKUIDelegate, WK
         type: WKMediaCaptureType,
         decisionHandler: @escaping (WKPermissionDecision) -> Void
     ) {
-        decisionHandler(type == .microphone ? .grant : .deny)
+        decisionHandler(type == .microphone && isAvatarPage(frame) ? .grant : .deny)
     }
 }
