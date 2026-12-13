@@ -1,0 +1,25 @@
+name: flutter_avatar
+description: "A Flutter fitness-coach app that talks to a Kaltura Agent by voice only."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.2
+  flutter: '>=3.50.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: 1.13.0
+  # The WebView that runs the avatar session, plus its platform packages for media and microphone settings.
+  webview_flutter: 4.14.1
+  webview_flutter_android: 4.14.1
+  webview_flutter_wkwebview: 3.27.2
+  # Asks for the microphone on Android before the WebView may use it.
+  permission_handler: 13.1.1
+
+dev_dependencies:
+  flutter_lints: 6.0.0
+
+flutter:
+  uses-material-design: true
