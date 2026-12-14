@@ -47,8 +47,7 @@ export function useAvatar({ navigationRef, onDisconnecting }: UseAvatarProps) {
       try {
         const message = JSON.parse(event.nativeEvent.data) as Message;
 
-        // The payloads carry the member's context and tool arguments, so keep them out of release logs.
-        if (__DEV__) console.log('Avatar | Received Message - ', message);
+        console.log('Avatar | Received Message - ', message);
 
         switch (message.type) {
           case 'thread': {
@@ -72,7 +71,7 @@ export function useAvatar({ navigationRef, onDisconnecting }: UseAvatarProps) {
           }
         }
       } catch (error) {
-        if (__DEV__) console.log('Avatar | Unknown Message', error);
+        console.log('Avatar | Unknown Message', error);
       }
     },
     [callTool, onDisconnecting],

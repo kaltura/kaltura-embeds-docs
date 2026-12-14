@@ -44,7 +44,7 @@ export function useCallTool({ injectJavascript, navigationRef }: Props) {
 
   return useCallback(
     async ({ id, name, args }: ToolCall) => {
-      if (__DEV__) console.log(`Avatar | Tool Call - ${name}`, args);
+      console.log(`Avatar | Tool Call - ${name}`, args);
 
       switch (name) {
         case 'get_training_summary': {

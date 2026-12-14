@@ -20,6 +20,18 @@ Documentation: [docs.kaltura.com](https://docs.kaltura.com/docs/conversational-a
 | [native-ios-avatar/contained](examples/native-ios-avatar/contained) | The same native iOS app in contained mode: the SDK renders the whole stage, controls included, and the app opens it full screen inside the safe area and closes it when the session disconnects. Same bridge, client tools and conversation resume as the headless variant. | [Avatar in Native Apps](https://docs.kaltura.com/docs/conversational-agents/conversational-agents/integrations/native-apps) |
 | [native-avatar-agent](examples/native-avatar-agent) | The agent behind the avatar examples: four client tools, prompts, persona and the scenario flow, plus instructions for an AI assistant to create the agent on your partner. Set this up first, then put the new agent's ID in the app's `.env`. | [Avatar in Native Apps](https://docs.kaltura.com/docs/conversational-agents/conversational-agents/integrations/native-apps) |
 
+## Security
+
+These are examples, written to be read and run, not hardened apps. Before you ship an app built from one, apply your platform's WebView security best practices yourself:
+
+- **Navigation:** keep the WebView on the avatar page. Open any other link outside it, so no other site gets the bridge or the microphone.
+- **Microphone and camera:** grant them only to the avatar page's origin.
+- **Bridge:** accept messages only from the avatar page, and check every message before you act on it.
+- **Content Security Policy:** limit the hosts the page may load from and connect to.
+- **Logs:** the examples log bridge messages, tool arguments and the page's console to help you debug. The React Native examples log in every build, release included; the Flutter, native Android and native iOS examples log in debug builds. These logs carry the user's context, so decide what your release build logs, and remove or redact the rest before you ship.
+- **Secrets:** never put a KS, an admin secret or any other credential in the app or the page. The app gets only the widget ID and partner ID.
+- **Dependencies:** keep the WebView packages and the rest of the app's dependencies up to date.
+
 ## Running an example
 
 1. Create the agent the example talks to (for the avatar examples, follow [native-avatar-agent](examples/native-avatar-agent)). The React Native, Flutter, native Android and native iOS apps all use the same agent.
