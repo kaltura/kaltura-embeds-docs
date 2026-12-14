@@ -12,6 +12,7 @@ import {
   NavigationContainerRefWithCurrent,
   ParamListBase,
 } from '@react-navigation/native';
+import { PAGE_BASE_URL } from './webview-security';
 
 type Message =
   | {
@@ -61,7 +62,7 @@ export function useAvatar({ navigationRef }: UseAvatarProps) {
         thread: getThreadId(),
         paused,
       }),
-      baseUrl: 'https://example.com',
+      baseUrl: PAGE_BASE_URL,
     }),
     [navigationRef],
   );

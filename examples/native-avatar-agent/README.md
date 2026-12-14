@@ -85,10 +85,12 @@ Every Genie call needs a KS. Mint an admin KS with the `disableentitlement` priv
 set -a; . ./.env; set +a
 REGION=${REGION:-nvp1}
 if [ "$REGION" = nvp1 ]; then API=https://www.kaltura.com/api_v3; else API=https://api.$REGION.ovp.kaltura.com/api_v3; fi
-KS=$(curl -s "${KALTURA_API_URL:-$API}/service/session/action/start" \
-  -d format=1 -d partnerId="$PARTNER_ID" -d secret="$ADMIN_SECRET" \
-  -d type=2 -d expiry=3600 -d privileges=disableentitlement | tr -d '"')
+KS=$(printf '%s' "$ADMIN_SECRET" | curl -s "${KALTURA_API_URL:-$API}/service/session/action/start" \
+  -d format=1 -d partnerId="$PARTNER_ID" --data-urlencode secret@- \
+  -d type=2 -d expiry=900 -d privileges=disableentitlement | tr -d '"')
 ```
+
+The admin secret goes to `curl` on its standard input, not as a command-line argument, so it never shows in the process list. The KS expires after 15 minutes, which is enough because every command mints a new one.
 
 The result is the KS as a plain string. If it starts with `{`, it is an error object: show its `message` and stop. Never print the KS.
 

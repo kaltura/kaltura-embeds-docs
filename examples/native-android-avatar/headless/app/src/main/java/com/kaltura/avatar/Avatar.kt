@@ -2,13 +2,17 @@ package com.kaltura.avatar
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.util.Log
 import android.view.ViewGroup
 import android.webkit.ConsoleMessage
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
@@ -457,9 +461,26 @@ private fun AvatarContent(
                 settings.mediaPlaybackRequiresUserGesture = false
                 WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
 
+                // Keeps the WebView on the avatar page. Any other top-level navigation (a link in the agent's output, a
+                // redirect) opens in the system browser instead, so another site never gets the bridge or the microphone.
+                webViewClient = object : WebViewClient() {
+                    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                        if (!request.isForMainFrame || isAvatarPage(request.url)) return false
+
+                        if (request.url.scheme == "https" || request.url.scheme == "http") {
+                            try {
+                                view.context.startActivity(Intent(Intent.ACTION_VIEW, request.url))
+                            } catch (_: ActivityNotFoundException) {
+                            }
+                        }
+                        return true
+                    }
+                }
+
                 webChromeClient = object : WebChromeClient() {
                     override fun onPermissionRequest(request: PermissionRequest) {
-                        if (PermissionRequest.RESOURCE_AUDIO_CAPTURE in request.resources) {
+                        // Only the avatar page may use the microphone, never a frame from another origin inside it.
+                        if (PermissionRequest.RESOURCE_AUDIO_CAPTURE in request.resources && isAvatarPage(request.origin)) {
                             onPermission(request)
                         } else {
                             request.deny()
@@ -470,11 +491,9 @@ private fun AvatarContent(
                         onPermissionCanceled(request)
                     }
 
-                    // The page logs the member's context, so keep its console out of release logs.
+                    // Forwards the page's console to the app's log, in release builds too, so a release build can be debugged. The page logs the member's context: see the README's Security section.
                     override fun onConsoleMessage(message: ConsoleMessage): Boolean {
-                        if (BuildConfig.DEBUG) {
-                            Log.d("Avatar", "${message.message()} (${message.sourceId()}:${message.lineNumber()})")
-                        }
+                        Log.d("Avatar", "${message.message()} (${message.sourceId()}:${message.lineNumber()})")
                         return true
                     }
                 }

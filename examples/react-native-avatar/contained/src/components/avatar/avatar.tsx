@@ -19,6 +19,7 @@ import SparklesIcon from '../../../assets/sparkles.svg';
 import { BRAND } from '../../theme';
 import { Draggable } from '../draggable';
 import { useAvatar } from './use-avatar';
+import { onShouldStartLoadWithRequest } from './webview-security';
 
 const LAUNCHER_SIZE = 56;
 const GUTTER = 12;
@@ -125,8 +126,9 @@ export function Avatar({
             style={styles.webView}
             ref={webViewRef}
             originWhitelist={['*']}
+            onShouldStartLoadWithRequest={onShouldStartLoadWithRequest}
             javaScriptEnabled={true}
-            mediaCapturePermissionGrantType="grant"
+            mediaCapturePermissionGrantType="grantIfSameHostElseDeny"
             source={source}
             allowsInlineMediaPlayback={true}
             mediaPlaybackRequiresUserAction={false}
