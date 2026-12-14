@@ -13,7 +13,8 @@ function toScript(value: unknown) {
   return JSON.stringify(value).replace(/</g, '\\u003c');
 }
 
-// The page only plays the agent's voice: the WebView is tiny and hidden behind the native assistant bar,
+// The page only plays the agent's voice and renders nothing: `avatar.voiceOnly()` mounts the avatar video into a hidden
+// element that the SDK adds to the page itself. The WebView is tiny and hidden behind the native assistant bar,
 // and all the UI (status, speaking indicator and pause) is drawn in React Native.
 // The app owns the session: it unmounts the page in the background and mounts a new one with the saved thread and pause.
 export function renderHtml({
@@ -31,11 +32,9 @@ export function renderHtml({
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
         <style>
           html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
-          #avatar-root { position: fixed; top: 0; left:0; width: 100%; height: 100%; }
         </style>
       </head>
       <body>
-        <div id="avatar-root"></div>
         <script type='module'>
           let avatar = null;
           let instance = null;
@@ -166,8 +165,8 @@ export function renderHtml({
           }
 
           function mountAvatar(avatar) {
-            return avatar.headless({
-              elementId: 'avatar-root',
+            // No elementId: the SDK adds its own hidden element for the video and removes it on remove().
+            return avatar.voiceOnly({
               autoConnect: true,
               connect: {
                 dynamicVariables,

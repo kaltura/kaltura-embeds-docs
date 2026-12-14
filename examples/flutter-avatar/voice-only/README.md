@@ -1,12 +1,12 @@
 # Flutter Avatar (voice-only)
 
-A Flutter (iOS and Android) demo app that talks to a Kaltura Agent **by voice only**: no avatar video on screen. The SDK runs in headless mode inside a tiny WebView that is hidden behind a native assistant bar. The bar sits above the tab bar and shows what the agent is doing (connecting, listening, speaking, paused, muted), with a speaking indicator and a mute button (no action yet) drawn in Flutter. The agent also calls native client tools, such as navigating between tabs and proposing a workout plan.
+A Flutter (iOS and Android) demo app that talks to a Kaltura Agent **by voice only**: no avatar video on screen. The page in a tiny WebView, hidden behind a native assistant bar, mounts the SDK with `avatar.voiceOnly()`, so the SDK keeps the avatar video in a hidden element of its own and only the agent's voice plays. The bar sits above the tab bar and shows what the agent is doing (connecting, listening, speaking, paused, muted), with a speaking indicator and a mute button (no action yet) drawn in Flutter. The agent also calls native client tools, such as navigating between tabs and proposing a workout plan.
 
 This is the Flutter counterpart of [react-native-avatar/voice-only](../../react-native-avatar/voice-only): the same fitness-coach screens, the same page and JSON bridge, the same four client tools, and the same agent (see [native-avatar-agent](../../native-avatar-agent)).
 
 ## What it shows
 
-- A voice-only session: the page mounts the SDK with `avatar.headless()` and only plays the agent's voice. All the UI is native.
+- A voice-only session: the page mounts the SDK with `avatar.voiceOnly()`, which renders nothing, and only plays the agent's voice. All the UI is native.
 - A promo that offers the voice coach a moment after launch. Accepting it shows the assistant bar, which connects right away.
 - Tapping the bar pauses and resumes the conversation. The speaker button shows the mute state but has no action yet. When the agent ends the call, tapping the bar connects again on the same thread.
 - The **⋮** menu in the top right corner: **Show avatar** brings the bar back after the promo was dismissed, and **New avatar session** forgets the conversation and starts a new one.
@@ -76,7 +76,7 @@ The app ID is `com.kaltura.flutter_avatar` on Android and `com.kaltura.flutterAv
 
 The avatar code is in [`lib/avatar`](lib/avatar):
 
-- [`avatar_html.dart`](lib/avatar/avatar_html.dart) renders the page for each session, with your IDs, the dynamic variables, the member's pause and the saved conversation thread written into it as JSON values. The page loads the avatar SDK and mounts it with `avatar.headless()`.
+- [`avatar_html.dart`](lib/avatar/avatar_html.dart) renders the page for each session, with your IDs, the dynamic variables, the member's pause and the saved conversation thread written into it as JSON values. The page loads the avatar SDK and mounts it with `avatar.voiceOnly()`. It passes no element: the SDK adds a hidden element for the avatar video to the page (the connection needs the video in the DOM) and removes it when the session is removed.
 - [`avatar_session.dart`](lib/avatar/avatar_session.dart) loads the page into a `WebViewController` with an `https` base URL, so the page is a secure context that may use the microphone. It turns off the user-gesture requirement for media, grants the page's microphone request (on Android only after the app holds `RECORD_AUDIO`), and handles the page's messages. The page posts them with `window.FlutterBridge.postMessage(...)`, a JavaScript channel, and the app answers by running `window.onToolResult`, `window.onScreenChanged`, `window.onAgentText` or `window.onPausedChange` in the page.
 - [`voice_assistant.dart`](lib/avatar/voice_assistant.dart) draws the assistant bar, with the 16 × 16 WebView behind the card. The session connects as soon as the bar is shown.
 - [`tool_runner.dart`](lib/avatar/tool_runner.dart) and [`native_tools.dart`](lib/avatar/native_tools.dart) run the agent's client tools. `propose_workout_plan` answers as soon as the plan sheet opens, so the agent keeps talking. When the member saves or dismisses the sheet, the app sends the agent the text `[app event] plan_decided`, and the agent calls `get_plan_result` to read the decision.
