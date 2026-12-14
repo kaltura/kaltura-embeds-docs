@@ -28,7 +28,7 @@ These are examples, written to be read and run, not hardened apps. Before you sh
 - **Microphone and camera:** grant them only to the avatar page's origin.
 - **Bridge:** accept messages only from the avatar page, and check every message before you act on it.
 - **Content Security Policy:** limit the hosts the page may load from and connect to.
-- **Logs:** the examples log bridge messages, tool arguments and the page's console to help you debug. The React Native examples log in every build, release included; the Flutter, native Android and native iOS examples log in debug builds. These logs carry the user's context, so decide what your release build logs, and remove or redact the rest before you ship.
+- **Logs:** every example logs bridge messages, tool arguments and the page's console in all builds, release builds included, so you can debug a release build. These logs carry the user's context. Decide what your app logs in production, and remove or redact the rest before you ship.
 - **Secrets:** never put a KS, an admin secret or any other credential in the app or the page. The app gets only the widget ID and partner ID.
 - **Dependencies:** keep the WebView packages and the rest of the app's dependencies up to date.
 

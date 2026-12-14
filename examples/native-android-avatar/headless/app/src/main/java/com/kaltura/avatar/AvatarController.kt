@@ -82,8 +82,7 @@ class AvatarController(context: Context, private val onEnd: () -> Unit) {
         try {
             val message = JSONObject(data)
 
-            // Payloads carry the member's context and tool arguments, so keep them out of release logs.
-            if (BuildConfig.DEBUG) Log.d(TAG, "Received message - $data")
+            Log.d(TAG, "Received message - $data")
 
             when (message.getString("type")) {
                 "thread" -> if (!ended) prefs.edit().putString(THREAD_ID, message.getString("id")).apply()

@@ -165,12 +165,11 @@ class AvatarSession extends ChangeNotifier {
       platform.setInspectable(kDebugMode);
     }
 
-    // The page logs the member's context, so keep its console out of release logs.
-    if (kDebugMode) {
-      controller.setOnConsoleMessage(
-        (message) => debugPrint('Avatar | ${message.message}'),
-      );
-    }
+    // Forwards the page's console to the app's log, in release builds too, so a release build can be debugged.
+    // The page logs the member's context: see the README's Security section.
+    controller.setOnConsoleMessage(
+      (message) => debugPrint('Avatar | ${message.message}'),
+    );
 
     final variables = getDynamicVariables();
 

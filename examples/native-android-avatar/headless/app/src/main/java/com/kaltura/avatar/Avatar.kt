@@ -491,11 +491,9 @@ private fun AvatarContent(
                         onPermissionCanceled(request)
                     }
 
-                    // The page logs the member's context, so keep its console out of release logs.
+                    // Forwards the page's console to the app's log, in release builds too, so a release build can be debugged. The page logs the member's context: see the README's Security section.
                     override fun onConsoleMessage(message: ConsoleMessage): Boolean {
-                        if (BuildConfig.DEBUG) {
-                            Log.d("Avatar", "${message.message()} (${message.sourceId()}:${message.lineNumber()})")
-                        }
+                        Log.d("Avatar", "${message.message()} (${message.sourceId()}:${message.lineNumber()})")
                         return true
                     }
                 }

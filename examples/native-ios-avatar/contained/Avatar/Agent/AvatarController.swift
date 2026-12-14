@@ -63,8 +63,8 @@ final class AvatarController: NSObject, WKScriptMessageHandler, WKUIDelegate, WK
         let content = WKUserContentController()
         content.add(self, name: Self.bridgeName)
 
-        #if DEBUG
-        // The page logs the member's context, so forward its console to Xcode only in debug builds.
+        // Forwards the page's console to Xcode, in release builds too, so a release build can be debugged.
+        // The page logs the member's context: see the README's Security section.
         content.add(self, name: Self.consoleName)
         content.addUserScript(
             WKUserScript(
@@ -85,7 +85,6 @@ final class AvatarController: NSObject, WKScriptMessageHandler, WKUIDelegate, WK
                 forMainFrameOnly: true
             )
         )
-        #endif
 
         let configuration = WKWebViewConfiguration()
         configuration.userContentController = content
@@ -123,9 +122,7 @@ final class AvatarController: NSObject, WKScriptMessageHandler, WKUIDelegate, WK
 
         let thread = defaults.string(forKey: threadKey)
 
-        #if DEBUG
         print("Avatar | Loading page, partnerId: '\(AvatarConfig.partnerId)', widgetId: '\(AvatarConfig.widgetId)', thread: \(thread ?? "none")")
-        #endif
 
         let context = thread.map { "{ type: 'thread', threadId: \(jsonString($0)) }" } ?? "undefined"
         let html = template
@@ -152,12 +149,10 @@ final class AvatarController: NSObject, WKScriptMessageHandler, WKUIDelegate, WK
     // MARK: WKScriptMessageHandler
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-        #if DEBUG
         if message.name == Self.consoleName {
             print("Avatar | WebView \(message.body)")
             return
         }
-        #endif
 
         // Only the avatar page may use the bridge, never a frame inside it or a page it navigated to.
         guard message.name == Self.bridgeName,
@@ -170,10 +165,7 @@ final class AvatarController: NSObject, WKScriptMessageHandler, WKUIDelegate, WK
             return
         }
 
-        // Payloads carry the member's context and tool arguments, so keep them out of release logs.
-        #if DEBUG
         print("Avatar | Received message - \(body)")
-        #endif
 
         switch type {
         case "thread":
