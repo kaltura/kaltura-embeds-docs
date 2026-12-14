@@ -20,7 +20,7 @@ enum SessionStatus { connecting, connected, paused, disconnected }
 
 // The page is loaded from an HTML string with this base URL. An https base URL makes the page a secure context, so it
 // may use the microphone. It is the only page the WebView may show: the bridge and the microphone belong to it alone.
-const pageBaseUrl = 'https://example.com';
+const pageBaseUrl = 'https://avatar.example';
 
 bool _isAvatarPage(String url) {
   final page = Uri.parse(pageBaseUrl);

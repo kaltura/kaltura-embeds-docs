@@ -3,7 +3,7 @@ import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTyp
 
 // The page is rendered from an HTML string with this base URL. It is the only page the WebView may show:
 // the native bridge (window.ReactNativeWebView) and the microphone belong to it alone.
-export const PAGE_BASE_URL = 'https://example.com';
+export const PAGE_BASE_URL = 'https://avatar.example';
 
 function isAvatarPage(url: string) {
   return (

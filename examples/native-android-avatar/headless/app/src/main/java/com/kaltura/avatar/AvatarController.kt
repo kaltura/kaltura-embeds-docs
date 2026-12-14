@@ -17,7 +17,7 @@ private const val PREFS = "avatar"
 private const val THREAD_ID = "threadId"
 // The page is loaded from an HTML string with this base URL. It is the only page the WebView may show:
 // the bridge and the microphone belong to it alone.
-private const val BASE_URL = "https://example.com"
+private const val BASE_URL = "https://avatar.example"
 
 /** True for the avatar page's own origin: the only one that may navigate the WebView or use the microphone. */
 fun isAvatarPage(uri: Uri): Boolean {

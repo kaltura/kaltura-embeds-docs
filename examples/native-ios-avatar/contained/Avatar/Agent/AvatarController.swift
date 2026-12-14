@@ -5,7 +5,7 @@ import WebKit
 private let threadKey = "threadId"
 // The page is loaded from an HTML string with this base URL. It is the only page the WebView may show:
 // the bridge and the microphone belong to it alone.
-private let baseURL = URL(string: "https://example.com")
+private let baseURL = URL(string: "https://avatar.example")
 
 /// True for the avatar page itself, in the main frame: the only sender the bridge and the microphone trust.
 private func isAvatarPage(_ frame: WKFrameInfo) -> Bool {
