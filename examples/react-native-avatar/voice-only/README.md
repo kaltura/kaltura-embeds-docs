@@ -1,22 +1,16 @@
 # React Native Avatar (voice-only)
 
-> **Work in progress:** this variant is currently a copy of the [headless](../headless) app. The voice-only behavior will be built on top of it, so the description below still matches the headless variant.
+A React Native 0.88 demo app that talks to a Kaltura Agent **by voice only**: no avatar video on screen. The page in a tiny WebView, hidden behind a native assistant bar, mounts the SDK with `avatar.voiceOnly()`, so the SDK keeps the avatar video in a hidden element of its own and only the agent's voice plays. The bar sits above the tab bar and shows what the agent is doing (connecting, listening, speaking, paused, muted), with a speaking indicator and a mute button (no action yet) drawn in React Native. The agent also calls native client tools, such as navigating between tabs and proposing a workout plan.
 
-A React Native 0.88 demo app that embeds the Kaltura Agent avatar in a WebView in **headless** mode: the SDK renders only the avatar video, and the app draws everything around it. The avatar sits in a small window that can be dragged around the screen and docked off the edge, with mute and end buttons that the app draws in the page. It also calls native client tools, such as navigating between tabs and proposing a workout plan.
+## What it shows
 
-## Headless and contained
+- A voice-only session: the page mounts the SDK with `avatar.voiceOnly()`, which renders nothing, and only plays the agent's voice. All the UI is native.
+- A promo that offers the voice coach a moment after launch. Accepting it shows the assistant bar, which connects right away.
+- Tapping the bar pauses and resumes the conversation. When the agent ends the call, tapping the bar connects again on the same thread.
+- Client tools: `get_training_summary`, `go_to`, `propose_workout_plan` and `get_plan_result`.
+- Resuming the conversation: the app keeps the thread ID in memory, so a session started after the app comes back from the background continues the same conversation. Killing the app forgets it.
 
-This repo has the same app in two variants. Pick the one that matches how you want to present the avatar.
-
-| | Headless (this app) | [Contained](../contained) |
-| --- | --- | --- |
-| SDK call | `avatar.headless()` | `avatar.contained()` |
-| What the SDK renders | The avatar video only | The whole stage, controls included |
-| Avatar window | A small window, draggable and dockable at the screen edge | Full screen inside the safe area |
-| Mute and end | Buttons the app draws in the page | Controls of the SDK stage |
-| Session ends when | The member taps the app's end button | The SDK reports the `disconnecting` status |
-
-Everything else is shared: the fitness-coach screens, the JSON bridge, the four client tools, and resuming the conversation thread. Both variants use the same agent (see [native-avatar-agent](../../native-avatar-agent)) and the same `.env` values, and both use the app ID `com.reactnativeavatar` (Android) and the same bundle ID prefix (iOS), so installing one replaces the other on the same device or simulator.
+The app uses the same agent as the [headless](../headless) and [contained](../contained) variants (see [native-avatar-agent](../../native-avatar-agent)), the same `.env` values, and the app ID `com.reactnativeavatar` (Android) and the same bundle ID prefix (iOS), so installing one variant replaces the other on the same device or simulator.
 
 ## Prerequisites
 
@@ -122,11 +116,12 @@ For a physical device or the App Store, open `ios/ReactNativeAvatar.xcworkspace`
 
 The avatar code is in [`src/components/avatar`](src/components/avatar):
 
-- [`avatar-html.ts`](src/components/avatar/avatar-html.ts) renders the page for each session, with your IDs, the dynamic variables and the saved conversation thread written into it as JSON values. The page loads the avatar SDK and mounts it with `avatar.headless()`, and draws the mute and end buttons over the video.
-- [`use-avatar.ts`](src/components/avatar/use-avatar.ts) loads the page into the WebView with an `https` base URL and handles its messages. The page posts them with `window.ReactNativeWebView.postMessage(...)`, and the app answers by running `window.onToolResult`, `window.onScreenChanged` or `window.onAgentText` in the page.
+- [`avatar-html.ts`](src/components/avatar/avatar-html.ts) renders the page for each session, with your IDs, the dynamic variables, the member's pause and the saved conversation thread written into it as JSON values. The page loads the avatar SDK and mounts it with `avatar.voiceOnly()`. It passes no element: the SDK adds a hidden element for the avatar video to the page (the connection needs the video in the DOM) and removes it when the session is removed.
+- [`use-avatar.ts`](src/components/avatar/use-avatar.ts) loads the page into the WebView with an `https` base URL and handles its messages. The page posts them with `window.ReactNativeWebView.postMessage(...)`, and the app answers by running `window.onToolResult`, `window.onScreenChanged`, `window.onAgentText` or `window.onPausedChange` in the page.
+- [`voice-assistant.tsx`](src/components/avatar/voice-assistant.tsx) draws the assistant bar, with the 16 × 16 WebView behind the card. The session connects as soon as the bar is shown.
 - [`use-call-tool.ts`](src/components/avatar/use-call-tool.ts) and [`native-tools.ts`](src/components/avatar/native-tools.ts) run the agent's client tools: `get_training_summary`, `go_to`, `propose_workout_plan` and `get_plan_result`. `propose_workout_plan` answers as soon as the plan sheet opens, so the agent keeps talking. When the member saves or dismisses the sheet, the app sends the agent the text `[app event] plan_decided`, and the agent calls `get_plan_result` to read the decision.
 - [`dynamic-variables.ts`](src/components/avatar/dynamic-variables.ts) and [`use-track-screen-change.ts`](src/components/avatar/use-track-screen-change.ts) send the member's name, goal, current screen and Progress tab to the agent, again whenever they change.
-- The conversation thread ID is saved on the device (MMKV), so the next session resumes the conversation. The end button clears it.
+- The conversation thread ID is kept in memory ([`thread.ts`](src/components/avatar/thread.ts)) while the app runs, so every page the app mounts resumes the conversation. A cold start begins a new one.
 
 The full guide, with the bridge contract, client tools, permissions and lifecycle, is [Avatar in Native Apps](https://docs.kaltura.com/docs/conversational-agents/conversational-agents/integrations/native-apps).
 
